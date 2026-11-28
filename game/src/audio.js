@@ -1,47 +1,39 @@
 // FLOATFALL — sound, all of it synthesized.
-//
-// No audio files: every noise here is an oscillator or a filtered burst made the
-// moment it plays. The shard motif is one rhythmic cell — short, short, long —
-// walking up the pentatonic degrees; shard six lands on the highest note the game
-// owns, and the win chord is the six final notes of the six cells stacked at once.
-//
-// The context is created lazily on the first key or click (browsers refuse sooner)
-// and every method is a no-op until then, so the module is safe to import in Node.
 
-const ROOT = 62; // D4, as MIDI
-const PENTATONIC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]; // ten degrees, the top is the game's highest note
-const CELL_OFFSETS = [0, 0.11, 0.24]; // short short long
-const CELL_LENGTHS = [0.08, 0.08, 0.34];
+const ROOT=62; // D4, as MIDI
+const PENTATONIC=[0, 2, 4, 7, 9, 12, 14, 16, 19, 21]; // ten degrees, the top is the game's highest note
+const CELL_OFFSETS=[0, 0.11, 0.24]; // short short long
+const CELL_LENGTHS=[0.08, 0.08, 0.34];
 
-const midiToHz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
-const degreeHz = (degree) => midiToHz(ROOT + PENTATONIC[Math.max(0, Math.min(PENTATONIC.length - 1, degree))]);
+const midiToHz=(midi) => 440 * Math.pow(2, (midi - 69) / 12);
+const degreeHz=(degree) => midiToHz(ROOT + PENTATONIC[Math.max(0, Math.min(PENTATONIC.length - 1, degree))]);
 
 /** The six pitches of the finished Beacon: the long note of each cell. */
-export const WIN_PITCHES = [4, 5, 6, 7, 8, 9].map((degree) => midiToHz(ROOT + PENTATONIC[degree]));
+export const WIN_PITCHES=[4, 5, 6, 7, 8, 9].map((degree) => midiToHz(ROOT + PENTATONIC[degree]));
 
 export class Sound {
   constructor() {
-    this.ctx = null;
-    this.master = null;
-    this.muted = false;
+    this.ctx=null;
+    this.master=null;
+    this.muted=false;
   }
 
   unlock() {
     if (this.muted) return;
     if (this.ctx === null) {
-      const Ctor = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+      const Ctor=typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
       if (!Ctor) return;
-      this.ctx = new Ctor();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = 0.3;
+      this.ctx=new Ctor();
+      this.master=this.ctx.createGain();
+      this.master.gain.value=0.3;
       this.master.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }
 
   toggleMute() {
-    this.muted = !this.muted;
-    if (this.master) this.master.gain.value = this.muted ? 0 : 0.3;
+    this.muted=!this.muted;
+    if (this.master) this.master.gain.value=this.muted ? 0 : 0.3;
     return this.muted;
   }
 
@@ -49,12 +41,12 @@ export class Sound {
     return this.ctx !== null && !this.muted;
   }
 
-  tone(freq, start, dur, { type = 'sine', gain = 0.2, sweepTo = null } = {}) {
+  tone(freq, start, dur, { type='sine', gain=0.2, sweepTo=null }={}) {
     if (!this.ready) return;
-    const t0 = this.ctx.currentTime + start;
-    const osc = this.ctx.createOscillator();
-    const env = this.ctx.createGain();
-    osc.type = type;
+    const t0=this.ctx.currentTime + start;
+    const osc=this.ctx.createOscillator();
+    const env=this.ctx.createGain();
+    osc.type=type;
     osc.frequency.setValueAtTime(freq, t0);
     if (sweepTo !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(30, sweepTo), t0 + dur);
     env.gain.setValueAtTime(0.0001, t0);
@@ -65,21 +57,21 @@ export class Sound {
     osc.stop(t0 + dur + 0.02);
   }
 
-  noise(start, dur, { gain = 0.12, from = 900, to = 300 } = {}) {
+  noise(start, dur, { gain=0.12, from=900, to=300 }={}) {
     if (!this.ready) return;
-    const t0 = this.ctx.currentTime + start;
-    const length = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
-    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
-    const src = this.ctx.createBufferSource();
-    src.buffer = buffer;
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.Q.value = 0.8;
+    const t0=this.ctx.currentTime + start;
+    const length=Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+    const buffer=this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const data=buffer.getChannelData(0);
+    for (let i=0; i < length; i++) data[i]=Math.random() * 2 - 1;
+    const src=this.ctx.createBufferSource();
+    src.buffer=buffer;
+    const filter=this.ctx.createBiquadFilter();
+    filter.type='bandpass';
+    filter.Q.value=0.8;
     filter.frequency.setValueAtTime(from, t0);
     filter.frequency.exponentialRampToValueAtTime(to, t0 + dur);
-    const env = this.ctx.createGain();
+    const env=this.ctx.createGain();
     env.gain.setValueAtTime(gain, t0);
     env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     src.connect(filter).connect(env).connect(this.master);
@@ -91,8 +83,8 @@ export class Sound {
    * Pickaxe on earth: a short woody tap. Each crack stage lifts the tap a little
    * (a pitch ladder), so a block being broken plays a rising four-note run.
    */
-  mine(hard = 0.5, stage = 0) {
-    const lift = Math.pow(2, Math.min(4, stage) * 0.11);
+  mine(hard=0.5, stage=0) {
+    const lift=Math.pow(2, Math.min(4, stage) * 0.11);
     this.noise(0, 0.055, { gain: 0.06 + hard * 0.05, from: 1400 - hard * 600, to: 420 });
     this.tone((150 + hard * 90) * lift, 0, 0.05, { type: 'triangle', gain: 0.035 });
   }
@@ -124,10 +116,10 @@ export class Sound {
   }
 
   /** The motif cell for shard `index` (0..5), played now or scheduled ahead. */
-  cell(index, start = 0, gain = 0.11) {
-    const base = Math.max(0, Math.min(5, index));
-    for (let n = 0; n < 3; n++) {
-      const degree = base + n * 2;
+  cell(index, start=0, gain=0.11) {
+    const base=Math.max(0, Math.min(5, index));
+    for (let n=0; n < 3; n++) {
+      const degree=base + n * 2;
       this.tone(degreeHz(degree), start + CELL_OFFSETS[n], CELL_LENGTHS[n], {
         type: n === 2 ? 'triangle' : 'sine',
         gain,

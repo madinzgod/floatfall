@@ -1,20 +1,16 @@
 // FLOATFALL — small moving things.
-//
-// Block crumbs, landing dust, the burst of a shard, and the expanding rings that
-// mark a shard settling into the Beacon. Pure data plus an update; the renderer
-// draws whatever is in the lists.
 
 export class Particles {
   constructor() {
-    this.dots = [];
-    this.rings = [];
+    this.dots=[];
+    this.rings=[];
   }
 
-  /** A burst of square crumbs, in the colours of whatever just broke. */
-  burst(x, y, colors, count = 12, speed = 150, gravity = 760) {
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.8;
-      const v = speed * (0.45 + Math.random() * 0.9);
+  /** A burst of crumbs, in the colours of whatever just broke, at its own grain. */
+  burst(x, y, colors, count=12, speed=150, gravity=760, glyph=[2, 2]) {
+    for (let i=0; i < count; i++) {
+      const angle=(Math.PI * 2 * i) / count + Math.random() * 0.8;
+      const v=speed * (0.45 + Math.random() * 0.9);
       this.dots.push({
         x,
         y,
@@ -23,15 +19,16 @@ export class Particles {
         gravity,
         life: 0.35 + Math.random() * 0.45,
         max: 0.8,
-        size: 2 + Math.floor(Math.random() * 3),
+        w: glyph[0],
+        h: glyph[1],
         color: colors[i % colors.length],
       });
     }
   }
 
   /** A few soft motes, for landings and tide turns. */
-  puff(x, y, color, count = 5) {
-    for (let i = 0; i < count; i++) {
+  puff(x, y, color, count=5) {
+    for (let i=0; i < count; i++) {
       this.dots.push({
         x: x + (Math.random() - 0.5) * 14,
         y: y + (Math.random() - 0.5) * 4,
@@ -46,7 +43,7 @@ export class Particles {
     }
   }
 
-  ring(x, y, color, radius = 10, life = 0.55) {
+  ring(x, y, color, radius=10, life=0.55) {
     this.rings.push({ x, y, r: radius, life, max: life, color });
   }
 
@@ -58,17 +55,17 @@ export class Particles {
       d.y += d.vy * dt;
       d.vx *= 1 - 1.8 * dt;
     }
-    this.dots = this.dots.filter((d) => d.life > 0);
+    this.dots=this.dots.filter((d) => d.life > 0);
 
     for (const r of this.rings) {
       r.life -= dt;
       r.r += 150 * dt;
     }
-    this.rings = this.rings.filter((r) => r.life > 0);
+    this.rings=this.rings.filter((r) => r.life > 0);
   }
 
   clear() {
-    this.dots.length = 0;
-    this.rings.length = 0;
+    this.dots.length=0;
+    this.rings.length=0;
   }
 }

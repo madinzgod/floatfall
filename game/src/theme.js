@@ -1,8 +1,8 @@
 // FLOATFALL — one set of words and colours for every layer that draws text.
 
-export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+export const FONT='system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-export const COLORS = {
+export const COLORS={
   ink: '#f2fbff',
   soft: 'rgba(214,238,255,0.78)',
   faint: 'rgba(198,228,248,0.5)',
@@ -16,12 +16,12 @@ export const COLORS = {
 };
 
 export function clock(seconds) {
-  const s = Math.max(0, Math.ceil(seconds));
+  const s=Math.max(0, Math.ceil(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 export function roundRect(ctx, x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
+  const radius=Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + radius, y);
   ctx.lineTo(x + w - radius, y);
@@ -35,24 +35,24 @@ export function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export function panel(ctx, x, y, w, h, alpha = 0.82, radius = 10) {
+export function panel(ctx, x, y, w, h, alpha=0.82, radius=10) {
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.35)';
-  ctx.shadowBlur = 18;
-  ctx.fillStyle = `rgba(8,14,30,${alpha})`;
+  ctx.shadowColor='rgba(0,0,0,0.35)';
+  ctx.shadowBlur=18;
+  ctx.fillStyle=`rgba(8,14,30,${alpha})`;
   roundRect(ctx, x, y, w, h, radius);
   ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = 'rgba(169,230,239,0.18)';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle='rgba(169,230,239,0.18)';
+  ctx.lineWidth=1;
   roundRect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, radius);
   ctx.stroke();
 }
 
 /** A small filled/empty diamond, used for shards, sockets and pins. */
-export function diamond(ctx, x, y, r, fill, stroke = null, alpha = 1) {
+export function diamond(ctx, x, y, r, fill, stroke=null, alpha=1) {
   ctx.save();
-  ctx.globalAlpha = alpha;
+  ctx.globalAlpha=alpha;
   ctx.beginPath();
   ctx.moveTo(x, y - r);
   ctx.lineTo(x + r, y);
@@ -60,12 +60,12 @@ export function diamond(ctx, x, y, r, fill, stroke = null, alpha = 1) {
   ctx.lineTo(x - r, y);
   ctx.closePath();
   if (fill) {
-    ctx.fillStyle = fill;
+    ctx.fillStyle=fill;
     ctx.fill();
   }
   if (stroke) {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = 1;
+    ctx.strokeStyle=stroke;
+    ctx.lineWidth=1;
     ctx.stroke();
   }
   ctx.restore();
