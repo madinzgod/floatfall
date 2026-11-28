@@ -1,7 +1,8 @@
 // FLOATFALL — the world.
 //
-// One fixed archipelago: a 32 x 16 grid of 24 px blocks, three sky islands, their
-// trees, a couple of hanging stone roots and a few loose crumbs still in the air.
+// One fixed archipelago: a 32 x 16 grid of 24 px blocks, three named sky islands,
+// their trees, a couple of hanging stone roots and a few loose crumbs still in the
+// air. The Hearth carries the Beacon; six Sky Shards are buried across all three.
 // Given a seed the map is the same cell for cell every load; nothing here calls
 // Math.random, so a screenshot scene can be rebuilt exactly.
 
@@ -21,6 +22,8 @@ export const WOOD = 4;
 export const LEAVES = 5;
 export const BEDROCK = 6;
 export const ANCHOR = 7;
+export const SHARD = 8;
+export const BEACON = 9;
 
 /** One face palette per block id: body, cap (grass only), bevel light, bevel dark, speckle. */
 export const BLOCKS = [
@@ -32,15 +35,30 @@ export const BLOCKS = [
   { name: 'leaves', body: '#3f8f5c', cap: null, light: '#54ad72', dark: '#2b6642', speck: '#63bf83' },
   { name: 'bedrock', body: '#3a3f4b', cap: null, light: '#4f5563', dark: '#252932', speck: '#5b6270' },
   { name: 'keystone', body: '#a9e6ef', cap: null, light: '#e9fbff', dark: '#68b9c9', speck: '#ffffff' },
+  { name: 'shard', body: '#6d7684', cap: null, light: '#828d9c', dark: '#4d5561', speck: '#93d8e8' },
+  { name: 'beacon', body: '#8d8672', cap: null, light: '#b3ab92', dark: '#5e5847', speck: '#d8cfae' },
 ];
 
 export const isSolid = (type) => type !== AIR;
 
-/** The three islands, in cell coordinates: centre column, top row, half width, depth. */
+/** Blocks the player may never take out of the world. */
+export const isUnbreakable = (type) => type === BEDROCK || type === BEACON;
+
+/** The islands by name. These strings are law: every screen and file uses them. */
+export const ISLAND_NAMES = {
+  greenloft: 'THE GREENLOFT',
+  hearth: 'THE HEARTH',
+  undercroft: 'THE UNDERCROFT',
+};
+
+/** The pale moth that rides the Lifttide, and gives the lift its name. */
+export const LIFTMOTH = 'the Liftmoth';
+
+/** The three islands, in cell coordinates, each with the name it is known by. */
 const ISLAND_PLAN = [
-  { cx: 8, top: 5, half: 5, depth: 9, tree: 3, hang: 0 },
-  { cx: 20, top: 3, half: 4, depth: 8, tree: 2, hang: 3 },
-  { cx: 27, top: 10, half: 3, depth: 5, tree: 0, hang: 0 },
+  { name: ISLAND_NAMES.greenloft, short: 'Greenloft', cx: 8, top: 5, half: 5, depth: 9, tree: 3, treeCol: 4, hang: 0, stoneTop: false },
+  { name: ISLAND_NAMES.hearth, short: 'Hearth', cx: 20, top: 3, half: 4, depth: 7, tree: 0, treeCol: 0, hang: 3, stoneTop: false, beacon: 2 },
+  { name: ISLAND_NAMES.undercroft, short: 'Undercroft', cx: 27, top: 5, half: 3, depth: 8, tree: 0, treeCol: 0, hang: 0, stoneTop: true },
 ];
 
 /** Crumbs of rock already adrift when the game opens; they fall on the first day. */
@@ -48,10 +66,24 @@ const DEBRIS = [
   [10, 1, SOIL],
   [12, 1, STONE],
   [22, 1, SOIL],
-  [27, 4, STONE],
+  [27, 3, STONE],
   [30, 6, SOIL],
   [1, 7, STONE],
   [11, 2, GRASS],
+];
+
+/**
+ * Where each Sky Shard is meant to sit: island index, column and row. The bury
+ * pass walks out from each point until it finds a solid cell, so the list is a
+ * wish, not a promise; the world always ends up with six.
+ */
+const SHARD_SPOTS = [
+  { island: 0, col: 9, row: 7, depth: 'shallow' },
+  { island: 0, col: 13, row: 6, depth: 'edge' },
+  { island: 1, col: 18, row: 5, depth: 'shallow' },
+  { island: 1, col: 20, row: 9, depth: 'deep' },
+  { island: 2, col: 26, row: 8, depth: 'shallow' },
+  { island: 2, col: 28, row: 12, depth: 'deep' },
 ];
 
 /** A stable 0..1 hash of two cell coordinates and a salt, for texture and placement. */
@@ -89,7 +121,7 @@ function islandWidths(plan, rng) {
   const widths = [];
   for (let r = 0; r < plan.depth; r++) {
     const t = plan.depth === 1 ? 0 : r / (plan.depth - 1);
-    let w = Math.round(plan.half * (1 - 0.55 * t));
+    let w = Math.round(plan.half * (1 - 0.72 * t));
     if (r > 0 && r < plan.depth - 1 && rng() > 0.55) w += 1;
     widths.push(Math.max(1, Math.min(plan.half, w)));
   }
@@ -110,16 +142,53 @@ function plantTree(grid, x, baseRow, height) {
   }
 }
 
+const solidInGrid = (grid, x, y) => inBounds(x, y) && isSolid(grid[cellIndex(x, y)]);
+
 /**
- * Build the archipelago. Returns the grid of block ids, a parallel array of pixel
- * offsets (how far a block is between two cells while it slides), the island
- * descriptors and the seed.
+ * Walk outward from a wish spot until a solid, breakable cell is found and set a
+ * Sky Shard there. Scanning in rings keeps it exact for a given seed.
+ */
+function buryShard(grid, spot) {
+  for (let radius = 0; radius <= 4; radius++) {
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== radius) continue;
+        const x = spot.col + dx;
+        const y = spot.row + dy;
+        if (!inBounds(x, y)) continue;
+        const i = cellIndex(x, y);
+        const type = grid[i];
+        if (type === BEDROCK || type === ANCHOR || type === BEACON || type === SHARD) continue;
+        if (!isSolid(type)) continue;
+        grid[i] = SHARD;
+        return { col: x, row: y, island: spot.island, depth: spot.depth, collected: false };
+      }
+    }
+  }
+  return null;
+}
+
+/** The row of the topmost walkable block in a column, ignoring canopy, or -1. */
+function topSolidRow(grid, col) {
+  for (let r = 0; r < ROWS; r++) {
+    const type = grid[cellIndex(col, r)];
+    if (type !== AIR && type !== LEAVES && type !== WOOD) return r;
+  }
+  return -1;
+}
+
+/**
+ * Build the archipelago. Returns the grid of block ids, parallel arrays of pixel
+ * offsets (how far a block is between two cells while it slides vertically or
+ * sideways), the island descriptors, the beacon, the buried shards and the spawn.
  */
 export function createWorld(seed = 7) {
   const rng = mulberry32(seed * 2654435761 + 12345);
   const grid = new Uint8Array(COLS * ROWS);
   const offset = new Float32Array(COLS * ROWS);
+  const offsetX = new Float32Array(COLS * ROWS);
   const islands = [];
+  let beacon = null;
 
   for (const plan of ISLAND_PLAN) {
     const widths = islandWidths(plan, rng);
@@ -130,7 +199,7 @@ export function createWorld(seed = 7) {
         // silhouette breaks up instead of stacking into a tidy pyramid.
         if (r > 0 && dx === -w && hash2(plan.cx, r, 21) > 0.5) continue;
         if (r > 0 && dx === w && hash2(plan.cx, r, 22) > 0.5) continue;
-        const type = r === 0 ? GRASS : r <= 2 ? SOIL : STONE;
+        const type = r === 0 ? (plan.stoneTop ? STONE : GRASS) : r <= 2 ? SOIL : STONE;
         put(grid, plan.cx + dx, plan.top + r, type);
       }
     }
@@ -141,15 +210,24 @@ export function createWorld(seed = 7) {
     put(grid, plan.cx + 1, bottom, BEDROCK);
     put(grid, plan.cx, plan.top, ANCHOR);
 
-    // The middle island trails a stone root below its keel, pinned by its stud.
+    // The Hearth trails a stone root below its keel, pinned by its stud.
     if (plan.hang > 0) {
       put(grid, plan.cx, bottom + 1, ANCHOR);
       for (let i = 1; i <= plan.hang; i++) put(grid, plan.cx, bottom + 1 + i, STONE);
     }
 
-    if (plan.tree > 0) plantTree(grid, plan.cx - 2, plan.top, plan.tree);
+    if (plan.tree > 0) plantTree(grid, plan.treeCol, plan.top, plan.tree);
+
+    if (plan.beacon !== undefined) {
+      // The Beacon is a monument, not a wall: its plinth is drawn over the grass
+      // but the cell stays walkable, so nobody is ever trapped behind the beam.
+      const bx = plan.cx + plan.beacon;
+      beacon = { col: bx, row: plan.top };
+    }
 
     islands.push({
+      name: plan.name,
+      short: plan.short,
       cx: plan.cx,
       top: plan.top,
       bottom,
@@ -161,5 +239,49 @@ export function createWorld(seed = 7) {
 
   for (const [x, y, type] of DEBRIS) putIfAir(grid, x, y, type);
 
-  return { seed, grid, offset, islands };
+  const shards = [];
+  for (const spot of SHARD_SPOTS) {
+    const placed = buryShard(grid, spot);
+    if (placed !== null) shards.push(placed);
+  }
+
+  const spawnCol = 7;
+  const spawnRow = Math.max(0, topSolidRow(grid, spawnCol));
+  const spawn = { x: spawnCol * BLOCK + 5, y: SKY_BAND + spawnRow * BLOCK };
+
+  return {
+    seed,
+    grid,
+    offset,
+    offsetX,
+    islands,
+    shards,
+    beacon,
+    spawn,
+    spawnCol,
+  };
+}
+
+/** Is the block under this pixel solid? Sky above the grid and the drop below it are open. */
+export function solidAtPixel(world, px, py) {
+  const c = Math.floor(px / BLOCK);
+  const r = Math.floor((py - SKY_BAND) / BLOCK);
+  if (c < 0 || c >= COLS) return true; // the edges of the sky are walls
+  if (r < 0 || r >= ROWS) return false;
+  return isSolid(world.grid[r * COLS + c]);
+}
+
+/** Cell coordinates from a pixel, unclamped. */
+export function cellAt(px, py) {
+  return { col: Math.floor(px / BLOCK), row: Math.floor((py - SKY_BAND) / BLOCK) };
+}
+
+/** Centre of a cell in pixels. */
+export function cellCenter(col, row) {
+  return { x: col * BLOCK + BLOCK / 2, y: SKY_BAND + row * BLOCK + BLOCK / 2 };
+}
+
+/** Whether cell coordinates are inside the playable grid. */
+export function inGrid(col, row) {
+  return col >= 0 && col < COLS && row >= 0 && row < ROWS;
 }

@@ -1,14 +1,20 @@
 // FLOATFALL — the tide.
 //
-// The one bent rule. A loose block (any solid block that cannot reach bedrock or a
-// keystone through a chain of face-touching blocks) does not stay put: by day the
-// column falls down, and at night the Lifttide lifts it up. Every turn of the tide
-// also tears one exposed stone from each island's rim and flicks it into the sky,
-// which is where the next round of falling or lifting blocks comes from.
+// The one bent rule. A loose block (any solid block that cannot reach bedrock, a
+// keystone or the Beacon through a chain of face-touching blocks) does not stay
+// put: by day the column falls down, and at night the Lifttide lifts it up. Every
+// turn of the tide also tears exposed stone from each island's rim and flicks it
+// into the sky, which is where the next round of falling or lifting blocks comes
+// from. At night a side wind pushes loose blocks sideways too: a bridge that is
+// not pinned to something is a bridge the sky will take.
+//
+// Night 3 is THE UNMOORING: the same tide, but the wind doubles and the rims shed
+// an extra stone, so the last night is visibly worse than the ones before it.
 
 import {
   AIR,
   ANCHOR,
+  BEACON,
   BEDROCK,
   BLOCK,
   CEILING_ROW,
@@ -20,10 +26,15 @@ import {
   isSolid,
 } from './world.js';
 
+/** The day-three storm has a name, and the name is law. */
+export const STORM_NAME = 'THE UNMOORING';
+
 export const DAY_SECONDS = 34;
 export const NIGHT_SECONDS = 25; // the Lifttide
 export const TICK_SECONDS = 0.32; // one block-length of travel per tick
 const SHEDS_PER_ISLAND = 2;
+const STORM_SHEDS_PER_ISLAND = 3;
+export const LAST_DAY = 3;
 
 const SLIDE_PX_PER_SECOND = BLOCK / TICK_SECONDS;
 
@@ -34,8 +45,10 @@ export class Tide {
     this.world = world;
     this.phase = 'day';
     this.cycle = 1;
-    this.elapsed = 4; // the sky opens a little after sunrise
+    this.elapsed = 0; // the first crumb falls in the opening second
     this.tickClock = 0;
+    this.windTick = 0;
+    this.windDir = 1;
     this.anchored = new Uint8Array(COLS * ROWS);
     this.refreshAnchors();
   }
@@ -45,8 +58,13 @@ export class Tide {
     return this.phase === 'night';
   }
 
+  /** Is this the last, worst night? */
+  get storm() {
+    return this.phase === 'night' && this.cycle >= LAST_DAY;
+  }
+
   get label() {
-    return this.rising ? 'LIFTTIDE' : 'DAYTIDE';
+    return this.storm ? STORM_NAME : this.rising ? 'LIFTTIDE' : 'DAYTIDE';
   }
 
   get duration() {
@@ -59,6 +77,11 @@ export class Tide {
 
   get progress() {
     return Math.min(1, this.elapsed / this.duration);
+  }
+
+  /** True once the third night has burned out and the deadline has passed. */
+  get finished() {
+    return this.phase === 'day' && this.cycle > LAST_DAY;
   }
 
   update(dt) {
@@ -75,7 +98,7 @@ export class Tide {
     this.slideOffsets(dt);
   }
 
-  /** Skip the rest of this phase, as the player's shortcut. */
+  /** Skip the rest of this phase, as the player's shortcut (an assist, not a cheat). */
   skip() {
     this.elapsed = this.duration;
     this.turn();
@@ -83,17 +106,24 @@ export class Tide {
   }
 
   turn() {
+    const wasRising = this.rising;
     this.elapsed = 0;
-    this.phase = this.rising ? 'day' : 'night';
-    if (this.rising) this.cycle += 1;
-    shedRubble(this.world, this.cycle * 2 + (this.rising ? 1 : 0));
+    this.phase = wasRising ? 'day' : 'night';
+    // A day is day + night: the sun rises on a new cycle only after the lift.
+    if (wasRising) this.cycle += 1;
+    // The wind leans the other way each night, so no single crossing is safe.
+    this.windDir = this.cycle % 2 === 0 ? -1 : 1;
+    this.windTick = 0;
+    const sheds = this.storm ? STORM_SHEDS_PER_ISLAND : SHEDS_PER_ISLAND;
+    shedRubble(this.world, this.cycle * 2 + (this.rising ? 1 : 0), sheds);
     this.refreshAnchors();
   }
 
   /**
-   * Recompute which solid blocks are anchored. Bedrock and keystones are the roots;
-   * flood fill through face-adjacent solid blocks from all of them at once. Solid
-   * blocks the fill never reaches are loose and will move with the tide.
+   * Recompute which solid blocks are anchored. Bedrock, keystones and the Beacon
+   * are the roots; flood fill through face-adjacent solid blocks from all of them
+   * at once. Solid blocks the fill never reaches are loose and will move with the
+   * tide.
    */
   refreshAnchors() {
     const { grid } = this.world;
@@ -101,7 +131,7 @@ export class Tide {
     anchored.fill(0);
     const stack = [];
     for (let i = 0; i < grid.length; i++) {
-      if (grid[i] === BEDROCK || grid[i] === ANCHOR) stack.push(i);
+      if (grid[i] === BEDROCK || grid[i] === ANCHOR || grid[i] === BEACON) stack.push(i);
     }
     while (stack.length > 0) {
       const i = stack.pop();
@@ -159,11 +189,51 @@ export class Tide {
       }
     }
 
+    if (this.rising) {
+      this.windTick += 1;
+      // A gentle side drift: one cell every third tick, every second in the storm.
+      if (this.windTick % (this.storm ? 2 : 3) === 0) this.blow();
+    }
+
     this.refreshAnchors();
+  }
+
+  /** Push every loose block one cell downwind, when the cell ahead is open sky. */
+  blow() {
+    const { grid, offset, offsetX } = this.world;
+    const dir = this.windDir;
+    // Walk from the downwind edge inward so a block is never shifted twice.
+    const start = dir > 0 ? COLS - 2 : 1;
+    const end = dir > 0 ? -1 : COLS;
+    for (let c = start; c !== end; c -= dir) {
+      for (let r = CEILING_ROW; r < ROWS; r++) {
+        const i = cellIndex(c, r);
+        const type = grid[i];
+        if (!isSolid(type) || this.anchored[i] === 1) continue;
+        const j = cellIndex(c + dir, r);
+        if (grid[j] !== AIR) continue;
+        grid[j] = type;
+        grid[i] = AIR;
+        offsetX[j] = -dir * BLOCK;
+        offsetX[i] = 0;
+        offset[i] = 0;
+      }
+    }
   }
 
   /** Ease each sliding block from its old cell into its new one. */
   slideOffsets(dt) {
+    const maxStep = SLIDE_PX_PER_SECOND * dt;
+    const x = this.world.offsetX;
+    for (let i = 0; i < x.length; i++) {
+      const o = x[i];
+      if (o === 0) continue;
+      x[i] = Math.abs(o) <= maxStep ? 0 : o - Math.sign(o) * maxStep;
+    }
+    this.slideY(dt);
+  }
+
+  slideY(dt) {
     const offset = this.world.offset;
     const maxStep = SLIDE_PX_PER_SECOND * dt;
     for (let i = 0; i < offset.length; i++) {
@@ -213,16 +283,16 @@ function skyCellFor(world, island, salt) {
 }
 
 /**
- * Every turn of the tide prises one exposed stone out of each island's rim and
- * throws it skyward. At night it is caught by the lift and climbs; by day it falls
+ * Every turn of the tide prises exposed stone out of each island's rim and throws
+ * it skyward. At night it is caught by the lift and climbs; by day it falls
  * straight back. This is what keeps blocks moving after the first landing.
  */
-function shedRubble(world, salt) {
+function shedRubble(world, salt, perIsland) {
   const { grid, offset } = world;
 
   world.islands.forEach((island, index) => {
     const candidates = [];
-    // One pass collects every exposed rim stone; the tide then takes a couple.
+    // One pass collects every exposed rim stone; the tide then takes a few.
     for (let r = island.top + 1; r < island.bottom; r++) {
       for (let c = island.cx - island.half; c <= island.cx + island.half; c++) {
         if (c < 0 || c >= COLS) continue;
@@ -236,7 +306,7 @@ function shedRubble(world, salt) {
     }
     if (candidates.length === 0) return;
 
-    for (let n = 0; n < SHEDS_PER_ISLAND; n++) {
+    for (let n = 0; n < perIsland; n++) {
       const pick = candidates[(salt * 5 + index * 11 + n * 7) % candidates.length];
       if (grid[pick.index] === AIR) continue; // already torn out this turn
       const target = skyCellFor(world, island, salt + index * 2 + n * 3);

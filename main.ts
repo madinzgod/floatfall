@@ -4,11 +4,15 @@
 // beside this file to /output and writes /output/dossier.json, the summary the judge reads, with the
 // vendored make.fun library.
 //
-// The entry is FLOATFALL: a 2D block sandbox on three fixed sky islands, with one rule of the genre
-// bent. Any solid block that cannot reach bedrock or a keystone through a chain of face-touching
-// blocks is loose: by day it falls, and at night the Lifttide lifts it toward the ceiling. A sun/moon
-// dial counts down to each turn of the tide. Put its 3 or 4 PNG or JPEG screenshots in screenshots/
-// (the first by name is the cover) and run it.
+// The entry is FLOATFALL: a chunky block sandbox on three sky islands — the Greenloft, the Hearth and
+// the Undercroft — with one rule of the genre bent. Any solid block that cannot reach bedrock, a
+// keystone pin or the Beacon through a chain of face-touching blocks is loose: by day it falls, and at
+// night the Lifttide lifts it (and a side wind blows it). The player mines with visible cracks and a
+// flying "pop" into a forty-cell pack, places blocks from a ghost preview, pins loose runs with anchor
+// pins, and digs six buried Sky Shards out of the rock to set in the Beacon's six sockets before day
+// three, the night of the Unmooring, burns out.
+//
+// Put its 3 or 4 PNG or JPEG screenshots in screenshots/ (the first by name is the cover) and run it.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
