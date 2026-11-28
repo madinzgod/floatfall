@@ -6,6 +6,7 @@
 // `events` the browser layer turns into sounds. That is what lets a headless run
 // play the game exactly as a person would.
 
+import { hash2 } from './world.js';
 import {
   AIR,
   ANCHOR,
@@ -35,6 +36,11 @@ export const MAX_CARRY = 40;
 export const START_PINS = 3;
 export const START_LIVES = 3;
 export const SHARDS_TO_WIN = 6;
+// A day falls through DAY → GOLDEN → BLUE HOUR → NIGHT inside its last 9 s; the
+// night climbs back through the same staircase in its last 8, ending pale gold.
+const DAY_STEPS = [['day', 'golden', 2], ['golden', 'golden', 1.5], ['golden', 'blue', 2], ['blue', 'blue', 1.5], ['blue', 'night', 2]];
+const NIGHT_STEPS = [['night', 'blue', 2], ['blue', 'blue', 1.5], ['blue', 'golden', 1.5], ['golden', 'golden', 1.5], ['golden', 'day', 1.5]];
+
 const REACH = 5.2 * BLOCK;
 const DEPOSIT_RANGE = 32;
 const DEPOSIT_REACH_Y = 78;
@@ -140,6 +146,28 @@ export class Session {
     return this.tide.label;
   }
 
+  /**
+   * The phase staircase. A day runs DAY → GOLDEN → BLUE HOUR → NIGHT inside the
+   * last nine seconds (the warning window); a night reverses it in its last
+   * eight, ending on pale gold. `k` is the mix into `to`, so a frame is never a
+   * lookup: it is a blend of two named phases.
+   */
+  get look() {
+    const t = this.tide;
+    // transitions with held plateaus, so GOLDEN and BLUE HOUR exist as frames
+    const sky = ['day', 'golden', 'blue', 'night'];
+    const steps = t.phase === 'day' ? DAY_STEPS : NIGHT_STEPS;
+    const left = t.duration - t.elapsed;
+    const total = steps.reduce((sum, st) => sum + st[2], 0);
+    if (left > total) return { from: t.phase, to: t.phase, k: 0, name: t.phase };
+    let at = total - left;
+    for (const [from, to, dur] of steps) {
+      if (at <= dur) return { from, to, k: from === to ? 0 : Math.min(1, at / dur), name: to };
+      at -= dur;
+    }
+    return { from: sky[3], to: sky[3], k: 0, name: 'night' };
+  }
+
   get playing() {
     return this.screen === 'play';
   }
@@ -224,6 +252,7 @@ export class Session {
     if (!inGrid(col, row)) return;
     const i = row * COLS + col;
     this.world.grid[i] = type;
+    this.world.shade[i] = Math.round(hash2(col, row, 97) * 16) - 8;
     this.world.offset[i] = 0;
     this.world.offsetX[i] = 0;
     this.tide.refreshAnchors();

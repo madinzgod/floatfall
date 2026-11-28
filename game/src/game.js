@@ -26,6 +26,7 @@ export function startGame(canvas) {
   const sound = new Sound();
 
   if (shot !== null) {
+    session.still = true;
     stageShot(shot, session);
     render(ctx, session);
     window.__shotReady = true;
@@ -262,6 +263,35 @@ function stageShot(shot, session) {
     session.setPointer(7 * 24 + 12, 96 + 6 * 24 + 12, true);
     session.input.mine = true;
     advance(0.2);
+    return;
+  }
+
+  if (shot === 'golden' || shot === 'blue') {
+    advance(shot === 'golden' ? 34 - 6.2 : 34 - 2.7);
+    return;
+  }
+
+  if (shot === 'turn') {
+    // THE LOCK FRAME: night one, the Liftmide mid-climb, two islands' strata
+    // separated by different amounts so the lift reads as one stepped diagonal.
+    advance(34 + 7.4);
+    session.shardsSet = 3;
+    const top = [34, 20, 8];
+    const next = [12, 6, 0];
+    session.world.islands.forEach((island, k) => {
+      for (let r = island.top; r <= island.top + 1; r++) {
+        const lift = r === island.top ? top[k] : next[k];
+        if (lift === 0) continue;
+        for (let c = island.cx - island.half; c <= island.cx + island.half; c++) {
+          const i = r * 32 + c;
+          if (session.world.grid[i] !== 0) session.world.offset[i] = -lift;
+        }
+      }
+    });
+    const send = session.beaconBase;
+    session.player.place(send.x - 74, send.y - 18);
+    session.screen = 'play';
+    session.hintTime = 99;
     return;
   }
 

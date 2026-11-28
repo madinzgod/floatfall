@@ -12,7 +12,7 @@
 // pins, and digs six buried Sky Shards out of the rock to set in the Beacon's six sockets before day
 // three, the night of the Unmooring, burns out.
 //
-// Put its 3 or 4 PNG or JPEG screenshots in screenshots/ (the first by name is the cover) and run it.
+// Put its PNG or JPEG screenshots in screenshots/ (up to four; the first by name is the cover) and run it.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

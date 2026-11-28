@@ -159,7 +159,7 @@ export class Tide {
 
   /** One tick of travel: every loose block slides one cell, in the tide's direction. */
   step() {
-    const { grid, offset } = this.world;
+    const { grid, offset, shade } = this.world;
     const dir = this.rising ? -1 : 1;
     const from = dir > 0 ? ROWS - 1 : 0;
     const to = dir > 0 ? -1 : ROWS;
@@ -184,6 +184,8 @@ export class Tide {
 
         grid[j] = type;
         grid[i] = AIR;
+        shade[j] = shade[i];
+        shade[i] = 0;
         offset[j] = -dir * BLOCK;
         offset[i] = 0;
       }
@@ -200,7 +202,7 @@ export class Tide {
 
   /** Push every loose block one cell downwind, when the cell ahead is open sky. */
   blow() {
-    const { grid, offset, offsetX } = this.world;
+    const { grid, offset, offsetX, shade } = this.world;
     const dir = this.windDir;
     // Walk from the downwind edge inward so a block is never shifted twice.
     const start = dir > 0 ? COLS - 2 : 1;
@@ -214,6 +216,8 @@ export class Tide {
         if (grid[j] !== AIR) continue;
         grid[j] = type;
         grid[i] = AIR;
+        shade[j] = shade[i];
+        shade[i] = 0;
         offsetX[j] = -dir * BLOCK;
         offsetX[i] = 0;
         offset[i] = 0;
@@ -288,7 +292,7 @@ function skyCellFor(world, island, salt) {
  * straight back. This is what keeps blocks moving after the first landing.
  */
 function shedRubble(world, salt, perIsland) {
-  const { grid, offset } = world;
+  const { grid, offset, shade } = world;
 
   world.islands.forEach((island, index) => {
     const candidates = [];
@@ -315,6 +319,8 @@ function shedRubble(world, salt, perIsland) {
       grid[pick.index] = AIR;
       offset[pick.index] = 0;
       grid[target.index] = pick.type;
+      shade[target.index] = shade[pick.index];
+      shade[pick.index] = 0;
       offset[target.index] = -BLOCK * 0.7; // it drops in from a little higher
     }
   });

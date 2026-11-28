@@ -6,6 +6,8 @@
 // Given a seed the map is the same cell for cell every load; nothing here calls
 // Math.random, so a screenshot scene can be rebuilt exactly.
 
+import { RAMPS } from './palette.js';
+
 export const BLOCK = 24;
 export const COLS = 32;
 export const ROWS = 16;
@@ -25,19 +27,47 @@ export const ANCHOR = 7;
 export const SHARD = 8;
 export const BEACON = 9;
 
-/** One face palette per block id: body, cap (grass only), bevel light, bevel dark, speckle. */
-export const BLOCKS = [
-  { name: 'air' },
-  { name: 'grass', body: '#7a5236', cap: '#5fae4a', light: '#8d6242', dark: '#573a26', speck: '#9a734d' },
-  { name: 'soil', body: '#8a5f3d', cap: null, light: '#9c6f48', dark: '#66452c', speck: '#a67c55' },
-  { name: 'stone', body: '#7d868f', cap: null, light: '#939ca5', dark: '#5c656e', speck: '#8b949d' },
-  { name: 'wood', body: '#8f6742', cap: null, light: '#a97c50', dark: '#6b4a2e', speck: '#7f5a37' },
-  { name: 'leaves', body: '#3f8f5c', cap: null, light: '#54ad72', dark: '#2b6642', speck: '#63bf83' },
-  { name: 'bedrock', body: '#3a3f4b', cap: null, light: '#4f5563', dark: '#252932', speck: '#5b6270' },
-  { name: 'keystone', body: '#a9e6ef', cap: null, light: '#e9fbff', dark: '#68b9c9', speck: '#ffffff' },
-  { name: 'shard', body: '#6d7684', cap: null, light: '#828d9c', dark: '#4d5561', speck: '#93d8e8' },
-  { name: 'beacon', body: '#8d8672', cap: null, light: '#b3ab92', dark: '#5e5847', speck: '#d8cfae' },
-];
+/**
+ * Each block type names a ramp; the four face colours are ramp steps, so every
+ * phase transform reaches the whole tileset through one path.
+ */
+export const RAMP_OF = {
+  [2]: 'soil',
+  [1]: 'grass',
+  [3]: 'stone',
+  [4]: 'wood',
+  [5]: 'leaves',
+  [6]: 'bedrock',
+  [7]: 'anchor',
+};
+
+/** One face palette per block id: body, cap, bevel light, bevel dark, speckle. */
+export const BLOCKS = (() => {
+  const grass = RAMPS.grass;
+  const soil = RAMPS.soil;
+  const table = [
+    { name: 'air' },
+    { name: 'grass', ramp: 'grass', body: soil[1], cap: grass[0], light: soil[2], dark: soil[3], speck: grass[1] },
+    { name: 'soil', ramp: 'soil' },
+    { name: 'stone', ramp: 'stone' },
+    { name: 'wood', ramp: 'wood' },
+    { name: 'leaves', ramp: 'leaves' },
+    { name: 'bedrock', ramp: 'bedrock' },
+    { name: 'keystone', ramp: 'anchor' },
+    { name: 'shard', body: '#6d7684', cap: '#E69F00', light: '#8a7a55', dark: '#4d5561', speck: '#E69F00' },
+    { name: 'beacon', body: '#8d8672', cap: null, light: '#b3ab92', dark: '#5e5847', speck: '#d8cfae' },
+  ];
+  for (const entry of table) {
+    if (!entry.ramp) continue;
+    const ramp = RAMPS[entry.ramp];
+    entry.body = ramp[1];
+    entry.cap = entry.ramp === 'grass' ? grass[0] : null;
+    entry.light = ramp[2];
+    entry.dark = ramp[3];
+    entry.speck = ramp[1];
+  }
+  return table;
+})();
 
 export const isSolid = (type) => type !== AIR;
 
@@ -187,6 +217,8 @@ export function createWorld(seed = 7) {
   const grid = new Uint8Array(COLS * ROWS);
   const offset = new Float32Array(COLS * ROWS);
   const offsetX = new Float32Array(COLS * ROWS);
+  // One shade byte per cell, fixed at gen or placement and kept for the block's life.
+  const shade = new Int8Array(COLS * ROWS);
   const islands = [];
   let beacon = null;
 
@@ -245,13 +277,32 @@ export function createWorld(seed = 7) {
     if (placed !== null) shards.push(placed);
   }
 
+  for (let i = 0; i < grid.length; i++) {
+    if (!isSolid(grid[i])) continue;
+    shade[i] = Math.round(hash2(i % COLS, (i / COLS) | 0, 91) * 16) - 8;
+  }
+
   const spawnCol = 7;
   const spawnRow = Math.max(0, topSolidRow(grid, spawnCol));
   const spawn = { x: spawnCol * BLOCK + 5, y: SKY_BAND + spawnRow * BLOCK };
 
+  const hearth = ISLAND_PLAN[1];
+  const props = {
+    // a landing-edge sign that leans toward the void
+    sign: { col: hearth.cx - hearth.half - 2, row: hearth.top, lean: -0.17 },
+    // a bench on the Greenloft shelf, read by silhouette against the sky
+    bench: { col: 11, row: 5 },
+    // rope fence along the Hearth's far rim only
+    fence: { col: 23, row: 3, span: 2 },
+    // wind chimes on the Beacon: three bars, swinging with the same gust value
+    chimes: { col: beacon ? beacon.col + 2 : 22, row: beacon ? beacon.row : 3 },
+  };
+
   return {
     seed,
+    props,
     grid,
+    shade,
     offset,
     offsetX,
     islands,

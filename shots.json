@@ -1,6 +1,3 @@
 [
-  { "name": "1-start.png", "query": "?shot=start&seed=7" },
-  { "name": "2-play.png", "query": "?shot=play&seed=7" },
-  { "name": "3-lift.png", "query": "?shot=end&seed=7" },
-  { "name": "4-win.png", "query": "?shot=win&seed=7" }
+  { "name": "1-turn.jpg", "query": "?shot=turn&seed=7" }
 ]

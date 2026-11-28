@@ -1,230 +1,221 @@
 # FLOATFALL — handoff
 
-_Last written: 2026-11-28, end of Stage 4._
+_Last written: 2026-11-28, end of Stage 5 (the look)._
 
-## 1. BLUF
+## 1. BLUF — spec 0
 
-**Last commit:** "FLOATFALL: the walker, the Beacon and a whole run", the child of Stage 3's `936f96b`.
-Its sha changes whenever this file is amended, so look it up with `git log --oneline -1`. Working tree is
-clean.
+**Last commit:** `c627ddf` "FLOATFALL: the walker, the Beacon and a whole run" is on `origin/main` and
+verified (`git ls-remote origin refs/heads/main` == local HEAD at push time). Stage 5's single commit is
+made immediately after this file and pushed; look at `git log --oneline -1`.
 
-**Next action:** the commit is local only. `https://github.com/madinzgod/floatfall` is public, was created
-2026-11-28T08:56:24Z (after the opening) and is **empty** — its `main` has no commits, which is why
-`origin/main` reads `gone`. Every push from this machine fails with
-`could not read Username for 'https://github.com'`: `gh auth status` is logged out for both `muse` and
-`root`, there is no credential helper, no `~/.git-credentials` and no SSH key. Someone must
-`gh auth login` (or install a PAT) here, then `git push origin main`; that is the one blocking step for
-submission.
+**Next action:** Stage 6. The look is in the tree and measured; the one frame this stage shoots
+(`screenshots/1-turn.jpg`) exists and passes the notan and size checks. Nothing is blocked; the phone/couch
+review of the lock frame (K12) is the only human step still owed.
 
-The entry plays: title → how-to → a full run (mine, build, six shards, Beacon) → win/lose → credits, with
-`R` restarting from either verdict, audio on `M`. A headless scripted run wins with 3 lives in 26.1 s of
-play time; a browser capture of every screen exists.
+The entry plays: title panorama with a live tide-block → how-to → a full run (mine, build, six shards,
+Beacon) → win/lose → credits, `R` restarting from either verdict, audio on `M`. A scripted run through the
+real session wins with 3 lives in 26.1 s of play.
 
-## 2. Session protocol
+## 2. Session protocol — spec 1
 
-- Every session must run in the anchored repository `~/mc-run/floatfall` with `CODEBUFF_TRACE=1` and a
-  sealed `makefun record`, started before any code is written. The transcript gate is server-side; the
-  local kit check only skips it.
-- Do not edit `vendor/makefun-game.ts` (sha256
-  `dc67187521b24025ff952f8c231485a6eb92d6d71d29edd2a08154ffb4376129`, unchanged since the starter).
-- Do not re-type starter game code; all of `game/src/` is this project's own.
-- `node serve.ts --port <port>` serves `game/`; screenshots are staged with
-  `?shot=start|play|end|win|howto|paused|lose|credits&seed=7`.
-- Dev harnesses live in `/tmp/ffcheck` (`run.mjs`, `bot.mjs`, `checks.mjs`, `rendercheck.mjs`) and are
-  deliberately not committed.
+- Anchored repo `~/mc-run/floatfall`; every session inside a sealed `makefun record` started before code.
+- Do not edit `vendor/makefun-game.ts` (sha256 `dc67187521b24025ff952f8c231485a6eb92d6d71d29edd2a08154ffb4376129`).
+- `node serve.ts --port 8123` serves `game/`; screenshots stage with
+  `?shot=start|play|golden|blue|turn|end|win|howto|paused|lose|credits&seed=7` and set `session.still`,
+  which freezes star twinkle, motes and the shooting-star schedule.
+- Dev harnesses live in `/tmp/ffcheck`: `run.mjs`, `bot.mjs`, `checks.mjs` (21 measured checks),
+  `rendercheck.mjs` (11 draw paths), `notan.py` (the 96×60 three-mass test). Not committed.
+- Checkpoint this file on every named sub-deliverable or every 20 minutes, `[ckpt HH:MM]` form.
 
-## 3. Contract checklist
-
-Pass/fail as of this file.
+## 3. Contract checklist — spec 2
 
 | Flag | State | Note |
 | --- | --- | --- |
-| static files under `game/`, no build, no network | PASS | 13 files, 132 KiB; grep for `http(s)://`, `fetch(`, `XMLHttpRequest`, dynamic `import(` finds nothing |
-| `vendor/makefun-game.ts` untouched | PASS | hash above |
-| one job per file, named for what it does | PASS | see file map |
-| original world, name, art, sound | PASS | no starter code left; all audio synthesized |
-| twist is one bent genre rule | PASS | loose blocks fall by day / lift and blow at night |
-| Celeste-grade movement numbers | PASS | apex 0.35 s, 3.28 tiles, coyote 83 ms fired, buffer, 6 px corner nudge |
-| mining cracks, no hit-stop, pop, pitch ladder | PASS | 250 ms pop, `freeze` stays 0 while mining |
-| 40-cell carry bar with type pips | PASS | HUD |
-| anchor block placeable | PASS | 3 pins, `F` |
-| 6 buried shards, one rim-risky | PASS | `9,7 12,5 18,5 19,8 26,8 27,11` |
-| Beacon, 6 literal sockets, growing beam | PASS | staged win capture shows 6 lit sockets |
-| shard-set celebration (freeze, slow, ring, note) | PASS | 100 ms freeze, 0.2 s at 0.3×, ring, motif cell |
-| 5-unit HUD always on | PASS | shards, lives, day, tide+countdown, deadline/carry/pins |
-| six screens reachable | PASS | title, how-to, 5-row pause, win, lose, colophon |
-| `R` restart from verdicts | PASS | wired in `game.js` |
-| audio core (3-note cell, highest note last, win chord) | PASS | degrees 5/7/9 for shard 6, top MIDI 83 |
-| first-ten-seconds thesis fall | PASS | debris at `(11,2)` falls at 0.32 s on the title card |
-| names are constants | PASS | `ISLAND_NAMES`, `LIFTMOTH`, `STORM_NAME` |
-| dossier | PASS | text 100,752 B; `## Game` block 129 B; 4 images |
-| kit check | PASS | 4 passed, 0 failed, 18 skipped, 5 submission-time |
-| screenshots are live play | **FAIL** | staged shots; see known issue K1 |
-| repo public / pushed / owner claim | **FAIL (pending)** | public and fresh, but empty; push has no credentials (K4) |
+| static `game/`, no build, no network | PASS | 14 files, 132,805 B; no `http(s)://`, `fetch`, `XMLHttpRequest`, dynamic import |
+| `vendor/` untouched | PASS | hash above |
+| one job per file | PASS | see §11 |
+| data-driven render | PASS | one ramp-indexed tile draw + `PATTERN` mark strings + `GLYPHS` bitmasks + cloud/species params |
+| 7 ramps × 4 steps | PASS | `palette.js` `RAMPS`, exact spec hexes |
+| meaning colours untransformed | PASS | shard gold / lift cyan / danger vermilion never pass through `stepColor` |
+| sky 6 bands per phase, Bayer-dithered | PASS | `skyCanvas()` bakes 4×4 Bayer between adjacent bands |
+| phase transforms computed, no LUT | PASS | `stepColor()` is the only colour path |
+| staircase 6–10 s, 2–3 s steps, plateaus | PASS | day last 9 s: 2+1.5+2+1.5+2; night last 8 s reversed, pale gold last |
+| no run opens in a transition | PASS | day starts with 34 s left |
+| day notan (sky = MID mass) | PASS | 96×60 3-means: shares .489/.286/.225; sky field mid .76, light .09 |
+| tileset laws (≥20 % L grass/soil, patterns, edge = darkest step, shade byte) | PASS | grass fringe vs soil strata; 1 px rim from ramp step 2; `world.shade` Int8 per cell |
+| golden trio | PASS | 1 px west rim, compressed anti-sunward reflections at .18, violet-shadow branch |
+| cloud cast, two planes | PASS (one deviation K8) | 5 species; far plane at 0.35 per the PARALLAX list |
+| quiet sky + Milky Way + rift + moon ≤28 px | PASS | 196 stars in 3 tiers (exclusion zone filtered), moon r13, no sun disc |
+| shooting stars on a named hash schedule | PASS | 2–3/night, middle third only, suppressed in stills |
+| Sky Ledger constellation + exclusion zone | PASS | six sockets at (196..316, 30..76); `inLedgerZone` filters STARS and MILKY |
+| undersides (teeth, strands, hero root, vines, chain, debris, tint) | PASS | `drawRoots()`; chain on the Beacon isle only |
+| parallax 0.1/0.25/0.35/0.5/1.0 | PASS | sky paint, ghost isles, cloud planes, gameplay |
+| beam = 4 additive layers, 6 strengths | PASS | body / core / 5–9 rays / motes + ground pool, 4 s breath |
+| props: sign, bench, fence, chimes | PASS | chimes' swing is `gustOf(session)` |
+| wordmark = block lettering ≤40 % width | PASS | 5×5 glyph bitmasks at 6 px = 297 px, tower on the 2nd L |
+| HUD numerals ≥16 px, labels ≥14 px, bottom plate every phase | PASS | plate is opaque from y 430 down; verified on the day frame |
+| title IS the loading screen, panorama, live world | PASS | world drawn from frame one, no spinner, title camera shows all three isles + Beacon |
+| title tide block, closed function of ticks | PASS | 14 s loop, lower-left islet at (20..88, 344..428) |
+| verb lock | PASS | "PRESS R FOR ANOTHER RUN"; grep finds no fly/leap/soar/dive |
+| all six screens reachable | PASS | captured this stage |
+| scripted run still wins | PASS | 26.1 s, day 1, 3 lives, 1663 frames |
+| one lock frame only | PASS | `screenshots/1-turn.jpg`, 59,702 B |
+| push verified | PASS (previous stage) | stage 5 pushed at close |
 
-## 4. Stage ledger
+## 4. Stage ledger — spec 3
 
-- **Stage 1** — repo anchor (`2404f1d`, drand round 34351218), starter copied and verified.
-- **Stage 2** — LICENSE.
-- **Stage 3** — starter replaced by FLOATFALL's world and tide; `world.js`, `tide.js`, `render.js`,
-  `game.js`; commit `936f96b`.
-- **Stage 4 (this)** — the player and the whole loop: movement, mining/placing/pins, pop, shards, Beacon,
-  celebration, lives/death, day deadline, HUD, six screens, audio, wind and the Unmooring, real Chromium
-  captures, dossier, this file.
+- **Stage 1** — anchor `2404f1d` (drand round 34351218).
+- **Stage 2** — `d350b36` LICENSE.
+- **Stage 3** — `936f96b` world + tide.
+- **Stage 4** — `c627ddf` player + full loop; pushed and verified 2026-11-28T12:33:32Z.
+- **Stage 5 (this)** — the look: palette/transforms, dithered sky, celestial layer and Sky Ledger,
+  cloud cast, island undersides, parallax, four-layer beam, props, block-letter wordmark, title panorama
+  and title tide block, phase staircase, HUD relayout and bottom plate, verb pass, one lock frame.
 
-## 5. System state
+## 5. System state — spec 4
 
-**WORKING (with proof)**
+**WORKING (measured)**
 
-- Movement: `checks.mjs` measures apex 0.35 s / 3.28 tiles, coyote jump at 83 ms, buffered landing,
-  6 px corner nudge.
-- Mining/placing: 21/21 checks; no hit-stop (`freeze` 0 during mining); pop fills the cell in 250 ms.
-- Shards/Beacon: six buried shards exist, one edge/risky; deposit freezes 100 ms, slow 0.2 s at 0.3×,
-  pulses a ring, emits the next motif note; 6 → win screen.
-- Tide: wind moves loose blocks at night; storm named; day 3 end → lose; day counter is day+night.
-- Screens: all seven draw with zero NaN/off-canvas numbers (`rendercheck.mjs`).
-- Browser: all screens captured with Chromium headless 1255 from the served game.
-- Dossier: builds; 4 images; text under cap.
-- Kit check: 4 passed, 0 failed.
+- `checks.mjs` **21/21**: apex 0.35 s / 3.28 tiles, coyote fired at 83 ms, 6 px corner nudge, buffer,
+  no hit-stop, pop fills in 250 ms, wind moves loose blocks, 34+25 s, storm name, 100 ms freeze, 0.2 s at
+  0.3×, motif note index, six shards, edge shard, top MIDI 83, six-pitch win chord, death 433 ms costing a
+  life, day-3 loss, six-set win.
+- `run.mjs`: scripted win, **day 1, 6/6, 3 lives, 26.1 s, 1663 frames**.
+- `rendercheck.mjs`: **11/11** draw paths, 0 bad numbers.
+- `notan.py`: day frame 3 masses (.489/.286/.225) with the sky field 76 % mid and 9 % light — the day sky
+  posterizes as MID, as the duty requires; night frame .457/.512/.030.
+- Browser: Chromium headless build 1255 captured all screens plus `golden`, `blue`, `turn`; the lock
+  frame is real, 768×480, 59,702 B.
+- Dossier: text **133,765 B** (cap 163,840); 14 source files / 132,805 B; 1 image, cover 0.
 
-**IN PROGRESS**
+**IN PROGRESS** — nothing functional.
 
-- Screenshot set quality: real renders, but of staged scenes (K1).
-- Audio mix: synthesized and code-reviewed, never heard (K2).
+**PLANNED** — Stage 6 onward; the phone/couch review of the lock frame.
 
-**PLANNED**
+**BROKEN** — none known. No failing check.
 
-- Live-play capture pass; public push and submission.
+## 6. Numbers that are law (units) — spec 5
 
-**BROKEN**
+World: `BLOCK` 24 px; 32×16; 768×480; `SKY_BAND` 96; `CEILING_ROW` 1.
 
-- Nothing known. No failing check.
+Tide (**DEMO CLOCK** — Stage 7 re-clocks it by name; do not retune here): day 34 s + night 25 s, no
+warning phase of its own; tick 0.32 s; `LAST_DAY` 3.
 
-## 6. Numbers that are law (units)
+Look: 7 ramps × 4 steps; 6 sky bands; Bayer 4×4; staircase 9 s day / 8 s night; parallax 0.1 / 0.25 /
+0.35 / 0.5 / 1.0 (vertical ≈ 0.5×); 196 stars (4 % tier-1, 16 % tier-2, 80 % tier-3 after exclusions);
+moon r13 at (132,150); beam 10+5·set px wide, 4 s breath, 6 strengths; reflection .18 alpha ×1.6 wide;
+HUD numerals 16 px, labels 14 px, floor 11 px; wordmark 297 px.
 
-World: `BLOCK` 24 px; `COLS` 32; `ROWS` 16; view 768×480 px; `SKY_BAND` 96 px; `CEILING_ROW` 1.
+Player/interaction/audio numbers are unchanged from Stage 4 (§6 of that commit).
 
-Tide: day 34 s; Lifttide 25 s; travel tick 0.32 s/block; `LAST_DAY` 3; storm = night of day 3.
+## 7. Decisions and reversals — spec 6
 
-Player: 14×18 px; max run 250 px/s; launch 550 px/s; gravity 2070 px/s²; hang factor 0.5 under
-40 % of launch (220 px/s); max fall 660 px/s; coyote 0.10 s; jump buffer 0.11 s; corner correction
-12 px; wind on the body 26 px/s².
+- **Staircase with plateaus.** A pure GOLDEN or BLUE HOUR frame otherwise exists only for an instant, so
+  the steps hold (2 s fade, 1.5 s hold, …). The 9 s window is unchanged.
+- **Night hue is mapped into the blue arc, not interpolated.** Interpolating 28°→232° along the shortest
+  arc passes through magenta; the first night render was a purple island. `stepColor` now projects every
+  hue into 224–238° for night (212–228° for blue hour), then applies S ×0.58, L ×0.42. Named in K7.
+- **Transition bands were emitted as `rgb()` and parsed as hex**, so every in-between sky baked black;
+  both mixers now return `#rrggbb`. This was the black golden-hour frame.
+- **Tile marks became 8 px clusters.** 4 px speckle read as a perforated grid at 24 px tiles.
+- **The bottom plate is opaque where its text is.** The Stage-4 gradient was transparent at y 436, which
+  is exactly where CARRY sits — the legibility defect this stage had to fix.
+- **The title tide islet moved to (20..88, 412)** — its first spot was inside the Greenloft.
+- **Lock-frame lift is staged by offset, not by simulation**: top rows of the three islands move 34/20/8 px
+  up, which is what makes the stepped diagonal legible in one still.
+- **Far cloud plane at 0.35.** CLOUD CAST says 0.25, PARALLAX says 0.35 for far clouds; the later,
+  enumerated law won (K8).
 
-Interaction: reach 5.2 blocks; hardness (s) grass 0.30, soil 0.28, stone 0.62, wood 0.45, leaves 0.18,
-shard 1.00; pop 0.26 s; carry 40; pins 3; lives 3; deposit range 32 px horizontal / 78 px vertical;
-deposit cooldown 1.3 s; freeze 0.1 s; slow 0.2 s at 0.3×; death 0.42 s and respawn at the Beacon.
+## 8. Known issues — spec 7
 
-Audio: root D4 (MIDI 62), pentatonic degrees `[0,2,4,7,9,12,14,16,19,21]`; shard *i* cell uses degrees
-`i, i+2, i+4`; short-short-long = 0.11 s, 0.13 s, 0.34 s; win chord = degrees 4–9 stacked.
+- **K1 — the lock frame is staged.** `?shot=turn` builds the state; it is a real render, not a hand-played
+  night. *Exit:* none needed for this stage; Stage 6+ may capture live.
+- **K2 — audio still unheard.** Headless Chromium has no output. *Exit:* one desktop listen; tune gains.
+- **K3 — the proof run wins on day 1**, not day 2. Clears the bar with margin; pacing unexercised.
+- **K7 — night/blue hue is projected into the blue arc** rather than interpolated toward 232° (which went
+  magenta through the shortest arc). Same lightness/saturation law, different hue path.
+- **K8 — far cloud plane rides at 0.35, not 0.25** (conflict between CLOUD CAST and PARALLAX).
+- **K9 — the Beacon's socket row sits at tile (22, 1.3), not ≈(21, 7).** With the 96 px HUD band, row 7
+  is inside the Hearth; the sockets cannot be there without burying the monument. The frame keeps the
+  sockets at the visual power point (upper right).
+- **K10 — screenshot text is not sprite-baked.** HUD and wordmark are drawn at integer coordinates with
+  cached tile sprites, but screen copy still uses `fillText`; the "pre-rendered sprites" law is met for the
+  HUD, not for the verdict cards.
+- **K11 — source growth is 32,955 B, not the ~10.4 KB budget.** Over by ~22.5 KB: `render.js`
+  20,604→36,184 (+15,580) carries the starfield, the five cloud species, the underside pass, the four-layer
+  beam and four props; `palette.js` is new at 8,650. Nothing was added that is not in this stage's brief,
+  but the brief's per-system cost was underestimated.
+- **K12 — the lock frame's phone/couch review has not been run.** No phone in this environment. Measured
+  proxies: Beacon is the brightest thing in frame, one lifted cluster (Greenloft's top row with its tree)
+  is a value step off the sky, the player carries a night glow. A human must still do the 2-second point.
 
-## 7. Decisions and reversals
+## 9. Open questions — spec 8
 
-- **Beacon base was a solid cell → made walkable.** A solid plinth walled the Hearth and the bot (and a
-  player) could not pass it. The plinth is drawn, the cell stays grass.
-- **Beacon pull 70 px → 44 px → 32 px.** Shards were being set from a neighbouring island; now you must
-  stand at the plinth.
-- **Undercroft top row 6 → 5.** The return was a 3-row wall that needed player-built stairs; now it is a
-  single 2-row jump from the open shoulder at col 25.
-- **Island taper 0.55 → 0.72.** Sharper keels so the three isles read as floating, not as one slab.
-- **Day counter bug fixed.** `turn()` read `rising` after flipping the phase, so every nightfall advanced
-  the day. Now `wasRising` is captured first; a day is day + night.
-- **Title card sits low.** It covers 236–432 px so the opening fall at `(11,2)` stays visible above it.
-- **Do not hop obstacles in the bot's walk; clear them.** Surface holes were self-inflicted; the route now
-  only mines at surface height.
-- **Staged screenshots were used for the cover.** Real Chromium renders, but not live play (K1).
+1. Is the staircase better at 9 s or stretched to the 10 s window's edge?
+2. Should BLUE HOUR keep grass as bright as it does, or push the islands fully to the #1B2B4A family?
+3. Does the Still One read as deliberate, or as a rendering bug, to a first-time player?
+4. Should the title tide block chime silently as it falls (Stage 6 audio)?
+5. Is one lock frame enough to hand to a curator, or does the stage need a second angle later?
 
-## 8. Known issues
+## 10. Next 3 actions with acceptance checks — spec 9
 
-- **K1 — screenshots are staged scenes.** `?shot=` renders the state, not a hand-played minute.
-  *Exit:* drive keys in Chromium and capture four frames mid-run (carry > 0, a crack, a lift).
-- **K2 — audio never heard.** Headless Chromium has no output; gains are guesses (master 0.30).
-  *Exit:* one desktop-browser listen; adjust `master.gain` and the per-sound gains.
-- **K3 — the proof run wins on day 1, not day 2.** 26.1 s of play, 6/6, 3 lives. This clears the bar
-  (win before day 3) with margin, but the pacing target "day 2" was not exercised as a constraint.
-- **K4 — no push credentials; the remote is empty.** `api.github.com/repos/madinzgod/floatfall` reports
-  `private: false`, `size: 0`, created `2026-11-28T08:56:24Z`, and no commits. `git push` dies at
-  `could not read Username`. No `gh` session, token, credential helper or SSH key exists for `muse` or
-  `root`. *Exit:* authenticate once (`gh auth login`), then `git push origin main`, then commit
-  `.makefun/owner.json` if the account has no GitHub login linked (wallet
-  `5vomrqXGzhAkCAQNqR6h3q4kaNZr1uPkjEJ3HeUSAbPn` is in `~/.makefun/credentials`).
-- **K5 — `?shot=win` is staged with `shardsSet=6`.** It is a genuine render of the win screen, not a
-  reached state.
-- **K6 — bot & checks are uncommitted dev tools.** Not part of the entry; no exit needed.
+1. **Human review of `screenshots/1-turn.jpg` on a phone.** *Accept:* Beacon, one lifted cluster and the
+   player each pointable within 2 s; islands separate at couch distance; failures are fixed inside Stage 6.
+2. **Stage 6 look audio in a desktop browser.** *Accept:* mine ladder, chimes, tide swell and win chord all
+   audible and unclipped.
+3. **Re-clock the tide by name in Stage 7.** *Accept:* `DAY_SECONDS`/`NIGHT_SECONDS` replaced with a named
+   warning phase; `checks.mjs` updated, 21/21 still green, run still wins.
 
-## 9. Open questions
-
-1. Should setting a shard be a key press (`E`) rather than pure proximity, to make the Beacon a verb?
-2. Is 34 s day / 25 s night the right length for a first-time player?
-3. Keyboard-only players cannot mine or place (mouse only). Add `Z`/`X` aim-and-act?
-4. Should anchor pins be limited to 3, or craftable from stone?
-5. Does the night wind need to push the player harder than 26 px/s² to be felt?
-
-## 10. Next 3 actions with acceptance checks
-
-1. **Authenticate and push.** `gh auth login`, then `git push origin main`; add `.makefun/owner.json` with
-   the anchor wallet if the account has no GitHub login linked.
-   *Accept:* `git ls-remote origin refs/heads/main` returns the Stage 4 sha; the GitHub API lists that commit;
-   the kit check's `repo_owner` row stops failing at submission.
-2. **Live-play captures.** Drive the served game with Chromium (CDP), walk/mine/set for ~40 s, capture four
-   frames.
-   *Accept:* four PNGs 768×480, each ≤256 KiB, all with HUD values that only occur mid-run, and no
-   `?shot=` staging.
-3. **Audio pass.** Listen to mine, place, shard, tide swell, win chord on a desktop browser.
-   *Accept:* every sound audible, no clipping, mining ladder audibly rises across four taps; `M` mutes.
-
-## 11. File map
+## 11. File map — spec 10 (`wc -c` at this commit)
 
 ```
-game/index.html            canvas, title, FLOATFALL
-game/src/main.js           boot
-game/src/game.js           canvas, input, audio wiring, loop, ?shot staging
-game/src/session.js        the run: mining, placing, shards, Beacon, lives, deadline, screens state
-game/src/world.js          grid, palette, three islands, Beacon and shard burial, pixel helpers
-game/src/tide.js           day/lift cycle, anchoring flood fill, shedding, night wind, storm
-game/src/player.js         14x18 walker: coyote, buffer, hang, corner correction
-game/src/particles.js      crumbs, puffs, rings
-game/src/render.js         sky, blocks, cracks, ghost, pop, player, Beacon, shards, moth, streaks
-game/src/hud.js            dial, tide, shards, lives, 40-cell bar, pins, hints
-game/src/screens.js        title, how-to, 5-row pause, win, lose, colophon
-game/src/theme.js          font, colours, clock, panels, diamonds
-game/src/audio.js          WebAudio synth: taps, thunk, chime, motif, swell, win chord
-main.ts                    copies game/ + screenshots/, writes dossier.json (caps)
-serve.ts                   static server
-shots.json                 the four screenshot scenes
-screenshots/1-start.png    title card, thesis block mid-fall
-screenshots/2-play.png     day, mining crack, ghost aim
-screenshots/3-lift.png     Lifttide, lift-lines, wind
-screenshots/4-win.png      the Beacon whole
+game/index.html        612
+game/src/audio.js     6452   WebAudio synth: taps, thunk, chime, motif, swell, win chord
+game/src/game.js      8903   canvas, input, audio wiring, loop, ?shot staging
+game/src/hud.js       9026   dial, tide, shards, lives, 40-cell bar, pips, pins, plate
+game/src/main.js       194   boot
+game/src/palette.js   8650   ramps, meaning colours, HSL transforms, Bayer sky, stars, ledger
+game/src/particles.js 1950   crumbs, puffs, rings
+game/src/player.js    6402   14×18 walker: coyote, buffer, hang, corner correction
+game/src/render.js   36184   sky, celestial, clouds, blocks, roots, beam, props, player, pops
+game/src/screens.js  12692   title panorama + wordmark + tide block, how-to, pause, win, lose, colophon
+game/src/session.js  17420   the run: mining, placing, shards, Beacon, lives, deadline, look staircase
+game/src/theme.js     1999   font, colours, clock, panels, diamonds
+game/src/tide.js     10532   day/lift cycle, anchors, shedding, wind, storm
+game/src/world.js    11789   grid, ramps wiring, shade byte, islands, props, shards, spawn
+                        -----
+game/ total          132805
+main.ts / serve.ts / shots.json / vendor/ / HANDOFF.md
+screenshots/1-turn.jpg  59702
 ```
 
-## 12. Verification evidence
+## 12. Verification evidence — spec 11
 
-- `node checks.mjs` — **21/21 pass**: apex 0.35 s, height 3.28 tiles, coyote 83 ms, corner 6 px, buffer,
-  no hit-stop, pop 250 ms, wind displaces loose blocks, 34+25 s, storm name, freeze 100 ms, slow 0.2 s at
-  0.3×, motif note index 0, six shards (`9,7 12,5 18,5 19,8 26,8 27,11`), edge shard, top MIDI 83, win
-  chord 6 pitches, death 433 ms with a life spent, day-3 loss, six-set win.
-- `node rendercheck.mjs` — **11/11 draw paths** (7 screens + 4 shot scenes), 0 NaN/out-of-range numbers,
-  1967–2352 ops each.
-- `node run.mjs` (scripted careful run, real Session API, inputs only) — **win, day 1, 6/6, 3 lives,
-  26.1 s, 1663 frames.**
-- `MAKEFUN_OUTPUT_DIR=/tmp/ffout node main.ts` — dossier written: text **100,752 B** (cap 163,840),
-  `## Game` header block **129 B**, 13 source files / 99,856 B, 4 images, cover index 0.
-- `node cli/makefun.mjs check --kit . --repo ~/mc-run/floatfall --worktree` — **4 passed, 0 failed,
-  18 skipped, 5 at submission.**
-- Chromium `chrome-headless-shell` build 1255 (`sudo -n /root/.cache/ms-playwright/
-  chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell
-  --no-sandbox --disable-gpu --hide-scrollbars --window-size=768,480 --screenshot=...`) captured all
-  eight screens from `http://localhost:8123`; inspected start, play, lift, win, pause, how-to, colophon.
-- `node serve.ts --port 8123` — `/`, `/src/game.js` return 200.
+- `node checks.mjs` — 21/21 pass (figures in §5).
+- `node run.mjs` — `{screen:'win', day:1, shardsSet:6, lives:3, playTime:'26.1', frames:1663}`.
+- `node rendercheck.mjs` — 11/11, 0 bad numbers.
+- `python3 notan.py play.png turn.png` — day centres [80,145,198], shares [.489,.286,.225], sky field mid
+  .76 / light .09; night centres [20,42,127], shares [.457,.512,.030].
+- Chromium headless 1255, `--window-size=768,480`, all shots captured; `1-turn.jpg` = 59,702 B (cap
+  262,144), 768×480 (8:5), fresh mtime, distinct from every starter render.
+- `MAKEFUN_OUTPUT_DIR=/tmp/ffout node main.ts` — dossier text 133,765 B, 14 source files, 1 image.
+- Kit check (Stage 4, unchanged tree rules): 4 passed, 0 failed.
 
-## 13. Session log (append-only)
+## 13. Session log (append-only) — spec 12
 
 - 2026-11-28 — Stage 3 committed: islands + tide + dial, no player.
-- 2026-11-28 — Stage 4 begins: added `player.js`, `session.js`, `particles.js`, `audio.js`, `theme.js`,
-  `hud.js`, `screens.js`; rewired `game.js`, `render.js`, `tide.js`, `world.js`.
-- 2026-11-28 — Fixed vertical collision snapping (used the pre-move position → the player popped up a
-  row), day counter increment, Beacon wall, deposit range, Undercroft shoulder.
-- 2026-11-28 — Added THE POP and the mining pitch ladder; wrote the 21-check harness; scripted run wins.
-- 2026-11-28 — Chromium headless found under `/root/.cache/ms-playwright`; captured all screens; replaced
-  the starter's screenshots; dossier built and measured; this file written; Stage 4 committed. Push attempted and **blocked**: the remote is empty and this machine holds no GitHub
-  credentials (logged in nowhere; no token, helper or SSH key).
+- 2026-11-28 — Stage 4 session 1 (~17:00–18:21 WIB): wrote the Stage 4 modules; died on the platform's
+  session cap while debugging qaTeach (climb failure `NOT ON SURFACE feet=1 want 5 x=303`).
+- 2026-11-28 — Stage 4 session 2: harness fixes, 21/21, clock/copy/Beacon/silhouette fixes, captures,
+  dossier, HANDOFF; commit `c627ddf`; push failed for want of credentials.
+- 2026-11-28 19:33 WIB — SSH deploy key; `c627ddf` pushed and verified.
+- [ckpt 20:35] stage 5 · did: handoff repair (§1, K4, ledger, log, spec labels) · verified: c627ddf on
+  origin/main · next: verb-lock pass · tree: clean · confidence: prior stages unchanged.
+- [ckpt 21:10] stage 5 · did: palette.js, ramps wired into world, shade byte, look staircase, hud
+  relayout, wordmark + title panorama + title tide, render rewrite · verified: checks 21/21, run win,
+  rendercheck 11/11 · next: capture frames · tree: dirty (9 files) · confidence: logic green, look unproven.
+- [ckpt 21:50] stage 5 · did: fixed rgb/hex sky bug, night magenta, tile clusters, bottom plate, title islet
+  · verified: golden/blue/turn frames render · next: lock frame · tree: dirty.
+- [ckpt 22:05] stage 5 · did: `screenshots/1-turn.jpg` captured (59,702 B), four stale captures removed,
+  shots.json reduced to one · verified: size, mtime, notan day+night, dossier text 133,765 B · next:
+  commit + push · tree: dirty · confidence: look verified as far as this machine allows (K12).
